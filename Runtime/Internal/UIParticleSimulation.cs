@@ -540,9 +540,16 @@ namespace GameCore.UIParticles.Internal
                 }
                 case UIParticleAttractorPath.Spiral:
                 {
-                    Vector2 rel = a - b;
+                    // Corkscrew along the straight line: the particle circles a point that moves from origin to target.
+                    // The circle's radius (Curvature x distance) grows then shrinks to zero (sin envelope), so the path
+                    // leaves the origin and lands on the target exactly and never swings far off screen.
+                    Vector2 d = b - a;
+                    float distance = d.magnitude;
+                    if (distance < 1e-4f) return b;
+                    Vector2 side = new Vector2(-d.y, d.x) / distance;
+                    float radius = Mathf.Max(0.05f, attractor.Curvature) * distance * Mathf.Sin(Mathf.PI * Mathf.Clamp01(e));
                     float angle = attractor.SpiralTurns * 360f * e * p.CurveSign;
-                    return b + UIParticleMath.Rotate(rel, angle) * (1f - e);
+                    return Vector2.LerpUnclamped(a, b, e) + UIParticleMath.Rotate(side, angle) * radius;
                 }
                 default:
                     return Vector2.LerpUnclamped(a, b, e);

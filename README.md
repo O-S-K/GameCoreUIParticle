@@ -92,6 +92,44 @@ and `onComplete` once every particle of that call has arrived or died. The targe
 To fly from a 3D object into the UI, or from the UI to a 3D object: `emitter.SetAttractorTarget(worldTransform, camera)`
 (`camera` defaults to `Camera.main`).
 
+### Coin flight styles
+
+`UIParticleCoinStyles` turns an emitter into one of 12 ready-made "reward flies to the counter" styles. Each style only
+writes module fields, so apply one and tweak the rest in the inspector.
+
+```csharp
+UIParticleCoinStyles.Apply(coinEmitter, UIParticleCoinStyles.Style.Fountain);
+coinEmitter.Sprite = UIParticleSprites.Coin;                  // or your own sprite
+coinEmitter.FlyTo(walletIcon, 15,
+    UIParticleCoinStyles.SpreadSeconds(UIParticleCoinStyles.Style.Fountain), // 0 = all at once
+    onComplete: () => SaveWallet(),
+    onEachArrive: n => walletLabel.text = (start + n).ToString());
+```
+
+| Style | Look |
+|---|---|
+| BurstArc | Pop outward, hang for a moment, then arc into the target (the classic). |
+| FastCollect | Tiny pop, then a fast straight dash. For frequent small rewards. |
+| Fountain | Shoot up like a fountain, fall a little, then get sucked in. |
+| Spiral | Corkscrew along the way to the target. |
+| Stream | One after another, following each other (uses a spread time). |
+| Magnet | Scattered on a wide ring, pulled in faster and faster. |
+| Elastic | Overshoot the target and snap back, strong punch on the counter. |
+| RingConverge | Form an even ring, pause, then converge together with a twist. |
+| Shower | Rain down from above, then fly to the target. |
+| SpinningCoins | Fake 3D spinning coins that wobble left and right. |
+| Jackpot | Many coins with golden trails and a long, showy flight. |
+| BounceDrop | Drop, bounce once, then fly away to the target. |
+
+Where the flight starts:
+
+- `FlyTo(target, count, spreadSeconds, ...)` — from the emitter's current position; `spreadSeconds > 0` sends them one after another.
+- `FlyFromTo(fromRect, target, count, ...)` — from another UI element (e.g. the button that was pressed).
+- `FlyFromWorld(worldPosition, camera, target, count, ...)` — from a point in the 3D world (an enemy, a chest).
+
+`UIParticleSprites` has procedural `Coin`, `Diamond`, `Star`, `Heart`, `Glow`, `Disc` and `Square` sprites for prototypes.
+The **Coin Lab** sample shows every style with coins, gems, stars and hearts.
+
 ### Events
 
 Every event exists as a UnityEvent in the inspector (**Events** module) and the important ones as C# events:

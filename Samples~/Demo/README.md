@@ -12,6 +12,12 @@ One script, no scene files, no art assets.
 The script builds a 1080x1920 canvas (Screen Space Overlay, CanvasScaler matching width), an EventSystem if the scene
 has none, and procedural sprites at runtime.
 
+## Coin Lab
+
+Add the **CoinLabDemo** component (`Add Component > GameCore > UI Particle Coin Lab`) instead to try every
+`UIParticleCoinStyles` style: pick a style, cycle the item (coins, gems, stars, hearts), change the count, then press
+**Play** or tap anywhere in the play area to send them from that point. **Showcase** plays every style in turn.
+
 ## What it shows
 
 | Button | Emitter | Demonstrates |

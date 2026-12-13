@@ -305,6 +305,86 @@ namespace GameCore.UIParticles.Tests
             }
         }
 
+        private RectTransform CreateTarget(Vector2 anchoredPosition)
+        {
+            var go = new GameObject("Target", typeof(RectTransform));
+            go.transform.SetParent(_canvasGo.transform, false);
+            _created.Add(go);
+            var target = (RectTransform)go.transform;
+            target.anchoredPosition = anchoredPosition;
+            return target;
+        }
+
+        [Test]
+        public void EveryCoinStyle_DeliversEveryCoinAndCompletesOnce()
+        {
+            RectTransform target = CreateTarget(new Vector2(350f, 700f));
+            foreach (UIParticleCoinStyles.Style style in UIParticleCoinStyles.All)
+            {
+                UIParticleEmitter emitter = CreateEmitter(style.ToString());
+                UIParticleCoinStyles.Apply(emitter, style);
+                emitter.Main.RandomSeed = 11;
+                emitter.Attractor.TargetPunch = 0f;
+                int count = UIParticleCoinStyles.RecommendedCount(style);
+                int arrived = 0, completed = 0;
+
+                emitter.FlyTo(target, count, UIParticleCoinStyles.SpreadSeconds(style), () => completed++, n => arrived = n);
+                emitter.Simulate(5f, restart: false);
+
+                Assert.AreEqual(count, arrived, style + ": not every coin arrived");
+                Assert.AreEqual(1, completed, style + ": onComplete must fire exactly once");
+                Assert.AreEqual(0, emitter.ParticleCount, style + ": coins left on screen");
+                Assert.IsFalse(string.IsNullOrEmpty(UIParticleCoinStyles.Describe(style)));
+            }
+        }
+
+        [Test]
+        public void FlyToWithSpread_SpawnsOverTimeNotAtOnce()
+        {
+            RectTransform target = CreateTarget(new Vector2(0f, 900f));
+            UIParticleEmitter emitter = CreateEmitter();
+            UIParticleCoinStyles.Apply(emitter, UIParticleCoinStyles.Style.Stream);
+            emitter.Attractor.TargetPunch = 0f;
+            int completed = 0;
+
+            emitter.FlyTo(target, 10, 1f, () => completed++);
+            Assert.AreEqual(1, emitter.ParticleCount, "the first coin leaves immediately");
+            Assert.IsTrue(emitter.HasPendingFlights);
+
+            emitter.Simulate(0.5f, restart: false);
+            Assert.That(emitter.ParticleCount + emitter.ArrivedCount, NUnit.Framework.Is.InRange(5, 7), "about half spawned after half the spread time");
+            Assert.AreEqual(0, completed);
+
+            emitter.Simulate(3f, restart: false);
+            Assert.IsFalse(emitter.HasPendingFlights);
+            Assert.AreEqual(10, emitter.ArrivedCount);
+            Assert.AreEqual(1, completed);
+        }
+
+        [Test]
+        public void FlyFromTo_StartsAtTheSourceElement()
+        {
+            RectTransform source = CreateTarget(new Vector2(-300f, -400f));
+            RectTransform target = CreateTarget(new Vector2(300f, 600f));
+            UIParticleEmitter emitter = CreateEmitter();
+            UIParticleCoinStyles.Apply(emitter, UIParticleCoinStyles.Style.FastCollect);
+
+            emitter.FlyFromTo(source, target, 3);
+
+            Assert.That(Vector3.Distance(emitter.rectTransform.position, source.position), NUnit.Framework.Is.LessThan(0.01f));
+            Assert.AreEqual(3, emitter.ParticleCount);
+        }
+
+        [Test]
+        public void ProceduralSprites_AreCreatedOnceAndCached()
+        {
+            Sprite[] sprites = { UIParticleSprites.Coin, UIParticleSprites.Star, UIParticleSprites.Diamond, UIParticleSprites.Heart, UIParticleSprites.Glow, UIParticleSprites.Disc, UIParticleSprites.Square };
+            foreach (Sprite s in sprites) Assert.IsNotNull(s);
+            Assert.AreSame(UIParticleSprites.Star, UIParticleSprites.Star);
+            Assert.AreEqual(64, UIParticleSprites.Star.texture.width);
+            Assert.IsFalse(UIParticleSprites.Star.texture.isReadable, "pixels are uploaded to the GPU and released from CPU memory");
+        }
+
         [Test]
         public void Mesh_HasOneQuadPerParticle()
         {

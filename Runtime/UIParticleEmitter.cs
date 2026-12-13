@@ -88,6 +88,10 @@ namespace GameCore.UIParticles
             public bool Active;
             public int Remaining;
             public int Arrived;
+            /// <summary>Particles of this call not spawned yet (FlyTo with a spread time).</summary>
+            public int Pending;
+            public float Interval;
+            public float Timer;
             public Action OnComplete;
             public Action<int> OnEachArrive;
         }
@@ -309,6 +313,8 @@ namespace GameCore.UIParticles
         public void Clear()
         {
             EnsureRuntime();
+            if (_calls != null)
+                for (int i = 0; i < _calls.Count; i++) _calls[i].Pending = 0; // cleared flights stop spawning too
             _sim.ClearAll();
             DispatchEvents();
             MarkMeshDirty();
@@ -377,17 +383,85 @@ namespace GameCore.UIParticles
         /// </summary>
         public void FlyTo(RectTransform target, int count, Action onComplete = null, Action<int> onEachArrive = null)
         {
+            FlyTo(target, count, 0f, onComplete, onEachArrive);
+        }
+
+        /// <summary>
+        /// Like <see cref="FlyTo(RectTransform,int,Action,Action{int})"/>, but spawns the particles one after another over
+        /// <paramref name="spreadSeconds"/> (a stream of coins instead of one burst). 0 = all at once.
+        /// </summary>
+        public void FlyTo(RectTransform target, int count, float spreadSeconds, Action onComplete = null, Action<int> onEachArrive = null)
+        {
             EnsureRuntime();
             SetAttractorTarget(target);
             Attractor.Enabled = true;
 
             int id = AllocateCall(onComplete, onEachArrive);
-            UIParticleFrame f = BuildFrame(0f);
-            int spawned = count > 0 ? _sim.SpawnFromShape(count, -1f, Vector2.zero, f, id) : 0;
             FlyToCall call = _calls[id];
-            call.Remaining = spawned;
-            if (spawned == 0) CompleteCall(call);
+            if (count <= 0)
+            {
+                CompleteCall(call);
+                return;
+            }
+
+            int now = spreadSeconds > 0f && count > 1 ? 1 : count;
+            UIParticleFrame f = BuildFrame(0f);
+            call.Remaining = _sim.SpawnFromShape(now, -1f, Vector2.zero, f, id);
+            call.Pending = count - now;
+            call.Interval = call.Pending > 0 ? spreadSeconds / (count - 1) : 0f;
+            call.Timer = call.Interval;
+            if (call.Remaining == 0 && call.Pending == 0) CompleteCall(call);
             AfterExternalSpawn();
+        }
+
+        /// <summary>
+        /// Moves this emitter onto <paramref name="from"/> (another UI element, e.g. the button that was pressed), then
+        /// flies <paramref name="count"/> particles to <paramref name="target"/>. See FlyTo for the callbacks.
+        /// </summary>
+        public void FlyFromTo(RectTransform from, RectTransform target, int count, float spreadSeconds = 0f, Action onComplete = null, Action<int> onEachArrive = null)
+        {
+            if (from != null) rectTransform.position = from.TransformPoint(from.rect.center);
+            FlyTo(target, count, spreadSeconds, onComplete, onEachArrive);
+        }
+
+        /// <summary>
+        /// Moves this emitter over a point in the 3D world (an enemy, a chest) as seen by <paramref name="worldCamera"/>
+        /// (Camera.main when null), then flies <paramref name="count"/> particles to the UI <paramref name="target"/>.
+        /// </summary>
+        public void FlyFromWorld(Vector3 worldPosition, Camera worldCamera, RectTransform target, int count, float spreadSeconds = 0f,
+            Action onComplete = null, Action<int> onEachArrive = null)
+        {
+            PlaceAtWorldPoint(worldPosition, worldCamera);
+            FlyTo(target, count, spreadSeconds, onComplete, onEachArrive);
+        }
+
+        /// <summary>Moves this emitter over <paramref name="worldPosition"/> projected through <paramref name="worldCamera"/> (Camera.main when null).</summary>
+        public bool PlaceAtWorldPoint(Vector3 worldPosition, Camera worldCamera = null)
+        {
+            Camera cam = worldCamera != null ? worldCamera : Camera.main;
+            if (cam == null) return false;
+            Vector3 screen = cam.WorldToScreenPoint(worldPosition);
+            if (screen.z < 0f) return false; // behind the camera
+
+            var parent = rectTransform.parent as RectTransform;
+            Canvas rootCanvas = canvas != null ? canvas.rootCanvas : null;
+            Camera uiCamera = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
+            RectTransform space = parent != null ? parent : rectTransform;
+            if (!RectTransformUtility.ScreenPointToWorldPointInRectangle(space, screen, uiCamera, out Vector3 world)) return false;
+            rectTransform.position = world;
+            return true;
+        }
+
+        /// <summary>True while a FlyTo with a spread time still has particles to spawn.</summary>
+        public bool HasPendingFlights
+        {
+            get
+            {
+                if (_calls == null) return false;
+                for (int i = 0; i < _calls.Count; i++)
+                    if (_calls[i].Active && _calls[i].Pending > 0) return true;
+                return false;
+            }
         }
 
         /// <summary>Fills <paramref name="results"/> with a snapshot of the live particles (positions in local space).</summary>
@@ -434,7 +508,8 @@ namespace GameCore.UIParticles
         private void StepCore(float dt)
         {
             bool hadParticles = _sim.Count > 0;
-            if (!_playing && !hadParticles)
+            bool pendingFlights = HasPendingFlights;
+            if (!_playing && !hadParticles && !pendingFlights)
             {
                 CheckFinished();
                 return;
@@ -446,6 +521,7 @@ namespace GameCore.UIParticles
 
             _sim.Update(frame);
             if (_playing) AdvancePlayback(dt, frame);
+            if (pendingFlights) EmitPendingFlights(dt, frame);
 
             DispatchEvents();
             FlushSubEmits();
@@ -500,6 +576,23 @@ namespace GameCore.UIParticles
                 remaining -= s;
             }
             _time = 0f;
+        }
+
+        private void EmitPendingFlights(float dt, in UIParticleFrame frame)
+        {
+            for (int id = 0; id < _calls.Count; id++)
+            {
+                FlyToCall call = _calls[id];
+                if (!call.Active || call.Pending <= 0) continue;
+                call.Timer -= dt;
+                while (call.Timer <= 0f && call.Pending > 0)
+                {
+                    call.Pending--;
+                    call.Remaining += _sim.SpawnFromShape(1, -1f, Vector2.zero, frame, id); // 0 when MaxParticles is full: that coin is dropped
+                    call.Timer += Mathf.Max(call.Interval, 1e-4f);
+                }
+                if (call.Pending == 0 && call.Remaining <= 0) CompleteCall(call);
+            }
         }
 
         private void AfterExternalSpawn()
@@ -654,7 +747,7 @@ namespace GameCore.UIParticles
 
         private void CheckFinished()
         {
-            if (!_finishArmed || IsEmitting || _sim == null || _sim.Count > 0) return;
+            if (!_finishArmed || IsEmitting || _sim == null || _sim.Count > 0 || HasPendingFlights) return;
             if (_playing && _delayRemaining > 0f) return;
 
             _finishArmed = false;
@@ -716,7 +809,7 @@ namespace GameCore.UIParticles
                 call.OnEachArrive?.Invoke(call.Arrived);
             }
             call.Remaining--;
-            if (call.Remaining <= 0) CompleteCall(call);
+            if (call.Remaining <= 0 && call.Pending <= 0) CompleteCall(call);
         }
 
         private static void CompleteCall(FlyToCall call)

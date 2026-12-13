@@ -311,7 +311,7 @@ namespace GameCore.UIParticles
         public UIParticleAttractorPath Path = UIParticleAttractorPath.Arc;
         /// <summary>Arc bend as a fraction of the distance; randomized +/- per particle.</summary>
         public float Curvature = 0.35f;
-        /// <summary>Extra turns for Path = Spiral.</summary>
+        /// <summary>Turns around the flight line for Path = Spiral (the circle radius is Curvature x distance).</summary>
         public float SpiralTurns = 1f;
         /// <summary>Size multiplier over the flight (x = flight time 0..1).</summary>
         public AnimationCurve SizeOverFlight = AnimationCurve.Linear(0f, 1f, 1f, 0.6f);
