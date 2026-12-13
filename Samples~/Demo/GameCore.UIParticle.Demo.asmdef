@@ -1,0 +1,14 @@
+{
+  "name": "GameCore.UIParticle.Demo",
+  "rootNamespace": "GameCore.UIParticles.Demo",
+  "references": ["GameCore.UIParticle", "UnityEngine.UI"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
