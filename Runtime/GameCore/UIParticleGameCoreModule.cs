@@ -106,6 +106,16 @@ namespace GameCore.UIParticles
             Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null)
             => _fx.Fly(style, from, to, count, onComplete, onEachArrive, sprite, color);
 
+        public void Fly(UIParticleStyleAsset style, RectTransform from, RectTransform to, int count,
+            Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null)
+            => _fx.Fly(style, from, to, count, onComplete, onEachArrive, sprite, color);
+
+        public void FlyToCounter(UIParticleCoinStyles.Style style, RectTransform from, UIParticleCounter counter, int amount,
+            int coins = -1, Action onComplete = null, Sprite sprite = null, Color? color = null)
+            => _fx.FlyToCounter(style, from, counter, amount, coins, onComplete, sprite, color);
+
+        public void ShowText(RectTransform at, string text, Color? color = null) => _fx.ShowText(at, text, color);
+
         public void FlyFromWorld(UIParticleCoinStyles.Style style, Vector3 worldPosition, Camera worldCamera, RectTransform to, int count,
             Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null)
             => _fx.FlyFromWorld(style, worldPosition, worldCamera, to, count, onComplete, onEachArrive, sprite, color);

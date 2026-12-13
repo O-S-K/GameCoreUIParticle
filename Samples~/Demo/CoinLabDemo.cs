@@ -16,13 +16,6 @@ namespace GameCore.UIParticles.Demo
     {
         private enum Item { Coin = 0, Gem = 1, Star = 2, Heart = 3 }
 
-        private sealed class Counter
-        {
-            public RectTransform Icon;
-            public Text Label;
-            public int Value;
-        }
-
         private static readonly string[] ItemNames = { "Coins", "Gems", "Stars", "Hearts" };
         private static readonly Color[] ItemColors =
         {
@@ -45,9 +38,10 @@ namespace GameCore.UIParticles.Demo
         private Text _itemLabel;
         private Text _showcaseLabel;
 
-        private readonly Counter[] _counters = new Counter[4];
+        private readonly UIParticleCounter[] _counters = new UIParticleCounter[4];
         private readonly List<Image> _styleButtons = new List<Image>();
-        private readonly List<UIParticleEmitter> _pool = new List<UIParticleEmitter>();
+        private UIParticleFx _fx;
+        private RectTransform _spawnPoint;
 
         private UIParticleCoinStyles.Style _style = UIParticleCoinStyles.Style.BurstArc;
         private Item _item = Item.Coin;
@@ -59,6 +53,7 @@ namespace GameCore.UIParticles.Demo
         private void Start()
         {
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _fx = new UIParticleFx(null); // one-line flights: pooling, arrival flash, rolling counters, "+N" text
             EnsureEventSystem();
             _canvas = CreateCanvas();
 
@@ -94,7 +89,9 @@ namespace GameCore.UIParticles.Demo
                 Image icon = CreateImage("Icon", panel.rectTransform, new Vector2(-62f, 0f), new Vector2(70f, 70f), SpriteFor((Item)i), ItemColors[i]);
                 Text label = CreateText("Value", panel.rectTransform, new Vector2(40f, 0f), new Vector2(130f, 90f), "0", 48, Color.white);
                 label.alignment = TextAnchor.MiddleLeft;
-                _counters[i] = new Counter { Icon = icon.rectTransform, Label = label };
+                var counter = panel.gameObject.AddComponent<UIParticleCounter>();
+                counter.Configure(label, icon.rectTransform);
+                _counters[i] = counter;
             }
         }
 
@@ -110,9 +107,11 @@ namespace GameCore.UIParticles.Demo
             CreateText("Hint", _playArea, new Vector2(0f, -285f), new Vector2(960f, 50f), "Tap anywhere here to send them from that point", 28, new Color(1f, 1f, 1f, 0.4f));
 
             // Emitters live on their own layer above the whole canvas so flights draw over every panel.
-            var root = new GameObject("Emitters", typeof(RectTransform));
+            var root = new GameObject("Spawn Points", typeof(RectTransform));
             _emitterRoot = Place(root, _canvas, Vector2.zero, Vector2.zero);
             Stretch(_emitterRoot);
+            var spawn = new GameObject("Spawn Point", typeof(RectTransform));
+            _spawnPoint = Place(spawn, _emitterRoot, Vector2.zero, new Vector2(10f, 10f));
         }
 
         private void BuildStyleGrid()
@@ -178,35 +177,15 @@ namespace GameCore.UIParticles.Demo
 
         private void Play(Vector3 worldPosition)
         {
-            UIParticleEmitter emitter = TakeEmitter();
-            UIParticleCoinStyles.Apply(emitter, _style);
-            emitter.Sprite = SpriteFor(_item);
-            emitter.Main.StartColor = UIParticleColor.Solid(ItemColors[(int)_item]);
-            emitter.rectTransform.position = worldPosition;
-
-            Counter counter = _counters[(int)_item];
-            emitter.FlyTo(counter.Icon, _count, UIParticleCoinStyles.SpreadSeconds(_style), null, _ =>
-            {
-                counter.Value++;
-                counter.Label.text = counter.Value.ToString();
-            });
+            // Each item is worth 10: FlyToCounter splits the reward across the arriving items, rolls the counter and shows "+N".
+            _spawnPoint.position = worldPosition;
+            _fx.FlyToCounter(_style, _spawnPoint, _counters[(int)_item], _count * 10, _count,
+                sprite: SpriteFor(_item), color: ItemColors[(int)_item]);
         }
 
-        /// <summary>An emitter with nothing in flight, so restyling it never disturbs a running flight.</summary>
-        private UIParticleEmitter TakeEmitter()
+        private void OnDestroy()
         {
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                UIParticleEmitter e = _pool[i];
-                if (e.ParticleCount == 0 && !e.HasPendingFlights) return e;
-            }
-
-            var go = new GameObject("Coin Emitter " + _pool.Count, typeof(RectTransform));
-            Place(go, _emitterRoot, Vector2.zero, new Vector2(100f, 100f));
-            var emitter = go.AddComponent<UIParticleEmitter>();
-            emitter.raycastTarget = false;
-            _pool.Add(emitter);
-            return emitter;
+            _fx?.Dispose();
         }
 
         private void CycleItem()

@@ -148,6 +148,9 @@ namespace GameCore.UIParticles.Editor
                         UIParticleEditorPreview.Stop(targets);
 
                     GUILayout.FlexibleSpace();
+                    if (GUILayout.Button(new GUIContent("Save as Style…", "Save these settings, sprite and tint as a UIParticleStyleAsset you can reuse (fx.Fly(styleAsset, ...))."),
+                            EditorStyles.miniButton, GUILayout.Width(100f)))
+                        SaveAsStyleAsset();
                     if (EditorGUILayout.DropdownButton(new GUIContent("Presets ▾", "Replace all module settings with a preset (undoable)."),
                             FocusType.Passive, EditorStyles.miniButton, GUILayout.Width(80f)))
                         ShowPresetMenu(GUILayoutUtility.GetLastRect());
@@ -183,6 +186,21 @@ namespace GameCore.UIParticles.Editor
                 menu.AddItem(new GUIContent(text), false, () => ApplyPresetToTargets(chosen));
             }
             menu.DropDown(buttonRect);
+        }
+
+        private void SaveAsStyleAsset()
+        {
+            var emitter = target as UIParticleEmitter;
+            if (emitter == null) return;
+            string path = EditorUtility.SaveFilePanelInProject("Save UI Particle Style", emitter.name.Replace(" ", "") + "Style", "asset",
+                "Where should the style asset be saved?");
+            if (string.IsNullOrEmpty(path)) return;
+            var asset = ScriptableObject.CreateInstance<UIParticleStyleAsset>();
+            asset.CaptureFrom(emitter);
+            asset.Emission.Enabled = true; // keep the emitter's own emission; Fly() disables it when flying
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            EditorGUIUtility.PingObject(asset);
         }
 
         private void ApplyPresetToTargets(UIParticlePresets.Preset preset)
@@ -291,6 +309,15 @@ namespace GameCore.UIParticles.Editor
             if (separate) Field(m, "StartSizeY", "Start Size Y", "Canvas units.");
             Field(m, "StartRotation", "Start Rotation", "Degrees.");
             Field(m, "AlignToDirection", "Align To Direction", "Rotate each particle to face its velocity.");
+            Field(m, "StretchBySpeed", "Stretch By Speed", "Stretch each particle along its velocity (motion blur look).");
+            SerializedProperty stretch = m.FindPropertyRelative("StretchBySpeed");
+            if (stretch != null && stretch.boolValue)
+            {
+                EditorGUI.indentLevel++;
+                Field(m, "StretchAmount", "Amount", "Extra length per 1000 canvas units/s (1 = twice as long at 1000 units/s).");
+                Field(m, "MaxStretch", "Max Stretch", "Longest stretch as a multiple of the particle's width.");
+                EditorGUI.indentLevel--;
+            }
             Field(m, "StartColor", "Start Color");
             Field(m, "Gravity", "Gravity", "Constant acceleration in canvas units/s² (e.g. 0, -900 = falling).");
 

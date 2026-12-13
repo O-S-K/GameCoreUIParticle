@@ -39,6 +39,12 @@ With GameCoreFramework: add the **UI Particle Installer** component (or `contain
 arrivals then play `UIParticleFxSettings.ArriveSoundId` via IAudioService and publish `UIParticleArrivedEvent` /
 `UIParticleFlightCompletedEvent`. GameCore code lives under `#if GAMECORE_FRAMEWORK`; the package must keep compiling without it.
 
+## Landing juice and custom styles
+`fx.FlyToCounter(style, from, counter, amount)` with a `UIParticleCounter` (rolling number, punch) adds each item's share and
+shows "+amount"; arrivals flash on the target. Designers save tuned emitters as `UIParticleStyleAsset`
+(inspector "Save as Style…") and code plays them with `fx.Fly(styleAsset, from, to, count)`.
+`Main.StretchBySpeed` stretches particles along their velocity.
+
 ## Rules
 - One emitter = one draw call (+1 when Trails are on). Keep `Main.MaxParticles` as low as the effect needs; trails cost
   `MaxParticles x Trail.MaxPoints` points.

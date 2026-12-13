@@ -38,12 +38,30 @@ namespace GameCore.UIParticles
         void Fly(UIParticleCoinStyles.Style style, RectTransform from, RectTransform to, int count,
             Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null);
 
+        /// <summary>
+        /// Fly using a saved <see cref="UIParticleStyleAsset"/> (your own designed effect). <paramref name="count"/> &lt;= 0 uses
+        /// the asset's RecommendedCount; the asset's sprite/tint apply unless overridden.
+        /// </summary>
+        void Fly(UIParticleStyleAsset style, RectTransform from, RectTransform to, int count,
+            Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null);
+
         /// <summary>Same as Fly, starting from a point in the 3D world seen by <paramref name="worldCamera"/> (Camera.main when null).</summary>
         void FlyFromWorld(UIParticleCoinStyles.Style style, Vector3 worldPosition, Camera worldCamera, RectTransform to, int count,
             Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null);
 
         /// <summary>Plays a one-shot preset (confetti, explosion...) centered on <paramref name="at"/>.</summary>
         void Play(UIParticlePresets.Preset preset, RectTransform at, Sprite sprite = null, Color? color = null);
+
+        /// <summary>
+        /// Reward to a counter: <paramref name="coins"/> items fly (default: the style's recommended count, at most
+        /// <paramref name="amount"/>), each adds its share of <paramref name="amount"/> to <paramref name="counter"/> with a roll,
+        /// and "+amount" rises from the counter at the end (Settings.FloatingText).
+        /// </summary>
+        void FlyToCounter(UIParticleCoinStyles.Style style, RectTransform from, UIParticleCounter counter, int amount,
+            int coins = -1, Action onComplete = null, Sprite sprite = null, Color? color = null);
+
+        /// <summary>Shows a short text (e.g. "+250") that rises and fades over <paramref name="at"/>.</summary>
+        void ShowText(RectTransform at, string text, Color? color = null);
 
         /// <summary>Stops and removes every running effect.</summary>
         void ClearAll();
@@ -64,6 +82,8 @@ namespace GameCore.UIParticles
             public Canvas RootCanvas;
             public RectTransform Root;
             public readonly List<UIParticleEmitter> Emitters = new List<UIParticleEmitter>(8);
+            public UIParticleEmitter Flash;
+            public UIParticleFxFloatingTexts Texts;
         }
 
         private static UIParticleFx s_Default;
@@ -110,6 +130,27 @@ namespace GameCore.UIParticles
             Launch(emitter, style, to, count, onComplete, onEachArrive);
         }
 
+        public void Fly(UIParticleStyleAsset style, RectTransform from, RectTransform to, int count,
+            Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null)
+        {
+            if (style == null) { Fly(Settings.DefaultStyle, from, to, count, onComplete, onEachArrive, sprite, color); return; }
+            if (to == null) { onComplete?.Invoke(); return; }
+            Layer layer = GetLayer(to);
+            if (layer == null) { onComplete?.Invoke(); return; }
+
+            UIParticleEmitter emitter = TakeEmitter(layer);
+            style.ApplyTo(emitter);
+            emitter.Emission.Enabled = false; // FlyTo emits the exact count
+            emitter.Main.PlayOnEnable = false;
+            if (sprite != null) emitter.Sprite = sprite;
+            else if (emitter.Sprite == null) emitter.Sprite = Settings.DefaultSprite != null ? Settings.DefaultSprite : UIParticleSprites.Coin;
+            if (color.HasValue) emitter.Main.StartColor = UIParticleColor.Solid(color.Value);
+
+            emitter.rectTransform.position = from != null ? from.TransformPoint(from.rect.center) : to.TransformPoint(to.rect.center);
+            int n = count > 0 ? count : style.RecommendedCount;
+            LaunchWith(emitter, style.SpreadSeconds, to, n, onComplete, onEachArrive);
+        }
+
         public void FlyFromWorld(UIParticleCoinStyles.Style style, Vector3 worldPosition, Camera worldCamera, RectTransform to, int count,
             Action onComplete = null, Action<int> onEachArrive = null, Sprite sprite = null, Color? color = null)
         {
@@ -137,11 +178,47 @@ namespace GameCore.UIParticles
             emitter.Play();
         }
 
+        public void FlyToCounter(UIParticleCoinStyles.Style style, RectTransform from, UIParticleCounter counter, int amount,
+            int coins = -1, Action onComplete = null, Sprite sprite = null, Color? color = null)
+        {
+            if (counter == null || amount <= 0) { onComplete?.Invoke(); return; }
+            int pieces = coins > 0 ? coins : Mathf.Min(amount, UIParticleCoinStyles.RecommendedCount(style));
+            pieces = Mathf.Max(1, pieces);
+            RectTransform target = counter.Target;
+
+            Fly(style, from, target, pieces,
+                () =>
+                {
+                    if (Settings.FloatingText) ShowText(target, "+" + amount.ToString("N0"));
+                    onComplete?.Invoke();
+                },
+                index => counter.Add(UIParticleCounter.ShareOf(amount, pieces, index)),
+                sprite, color);
+        }
+
+        public void ShowText(RectTransform at, string text, Color? color = null)
+        {
+            if (at == null || string.IsNullOrEmpty(text)) return;
+            Layer layer = GetLayer(at);
+            if (layer == null) return;
+            if (layer.Texts == null)
+            {
+                layer.Texts = layer.Root.gameObject.AddComponent<UIParticleFxFloatingTexts>();
+                layer.Texts.Setup(layer.Root);
+            }
+            Font font = Settings.FloatingTextFont != null ? Settings.FloatingTextFont : UIParticleFxFloatingTexts.BuiltinFont;
+            layer.Texts.Show(at.TransformPoint(at.rect.center), text, color ?? Settings.FloatingTextColor, Settings.FloatingTextSize, font);
+        }
+
         public void ClearAll()
         {
             for (int i = 0; i < _layers.Count; i++)
+            {
                 foreach (UIParticleEmitter e in _layers[i].Emitters)
                     if (e != null) e.Stop(clear: true);
+                if (_layers[i].Flash != null) _layers[i].Flash.Clear();
+                if (_layers[i].Texts != null) _layers[i].Texts.ClearAll();
+            }
         }
 
         public void Dispose()
@@ -172,8 +249,12 @@ namespace GameCore.UIParticles
 
         private void Launch(UIParticleEmitter emitter, UIParticleCoinStyles.Style style, RectTransform to, int count,
             Action onComplete, Action<int> onEachArrive)
+            => LaunchWith(emitter, UIParticleCoinStyles.SpreadSeconds(style), to, count, onComplete, onEachArrive);
+
+        private void LaunchWith(UIParticleEmitter emitter, float spreadSeconds, RectTransform to, int count,
+            Action onComplete, Action<int> onEachArrive)
         {
-            emitter.FlyTo(to, count, UIParticleCoinStyles.SpreadSeconds(style),
+            emitter.FlyTo(to, count, spreadSeconds,
                 () =>
                 {
                     onComplete?.Invoke();
@@ -181,9 +262,55 @@ namespace GameCore.UIParticles
                 },
                 n =>
                 {
+                    if (Settings.ArrivalFlash) Flash(to);
                     onEachArrive?.Invoke(n);
                     Arrived?.Invoke(new UIParticleArrival(n, count, to));
                 });
+        }
+
+        private void Flash(RectTransform target)
+        {
+            if (target == null) return;
+            Layer layer = GetLayer(target);
+            if (layer == null) return;
+            if (layer.Flash == null) layer.Flash = CreateFlashEmitter(layer.Root);
+            layer.Flash.color = Settings.FlashColor;
+            Vector3 local = layer.Flash.rectTransform.InverseTransformPoint(target.TransformPoint(target.rect.center));
+            if (!layer.Flash.IsPlaying) layer.Flash.Play();
+            layer.Flash.EmitAt(local, Settings.FlashCount);
+        }
+
+        private static UIParticleEmitter CreateFlashEmitter(RectTransform parent)
+        {
+            var go = new GameObject("Fx Arrival Flash", typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.sizeDelta = new Vector2(10f, 10f);
+            go.layer = parent.gameObject.layer;
+            var e = go.AddComponent<UIParticleEmitter>();
+            e.raycastTarget = false;
+            e.Sprite = UIParticleSprites.Glow;
+            var m = e.Main;
+            m.PlayOnEnable = false;
+            m.Looping = true; // stays "playing" so EmitAt particles always simulate
+            m.Duration = 1f;
+            m.StartLifetime = UIParticleValue.Range(0.22f, 0.38f);
+            m.StartSpeed = UIParticleValue.Range(90f, 240f);
+            m.StartSize = UIParticleValue.Range(22f, 40f);
+            m.MaxParticles = 96;
+            e.Emission.Enabled = false;
+            e.Shape.Shape = UIParticleShapeType.Point;
+            e.Shape.Direction = UIParticleDirectionMode.Random;
+            e.Velocity.Enabled = true;
+            e.Velocity.Drag = UIParticleValue.Constant(5f);
+            e.ColorOverLifetime.Enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            e.ColorOverLifetime.Color = new UIParticleColor { Mode = UIParticleColorMode.Gradient, GradientMin = fade };
+            e.SizeOverLifetime.Enabled = true;
+            e.SizeOverLifetime.Size = UIParticleValue.FromCurve(AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+            return e;
         }
 
         private Layer GetLayer(RectTransform anyElement)

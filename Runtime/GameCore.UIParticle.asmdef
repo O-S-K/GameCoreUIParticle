@@ -5,7 +5,8 @@
     "UnityEngine.UI",
     "GameCore.Core",
     "GameCore.Modules",
-    "UniTask"
+    "UniTask",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -19,6 +20,16 @@
       "name": "com.gamecore.framework",
       "expression": "",
       "define": "GAMECORE_FRAMEWORK"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "2.0.0",
+      "define": "UIPARTICLE_TMP"
+    },
+    {
+      "name": "com.unity.textmeshpro",
+      "expression": "3.0.0",
+      "define": "UIPARTICLE_TMP"
     }
   ],
   "noEngineReferences": false

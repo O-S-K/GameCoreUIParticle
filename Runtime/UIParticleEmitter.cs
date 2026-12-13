@@ -1022,6 +1022,9 @@ namespace GameCore.UIParticles
             float du = (outer.z - outer.x) / tilesX;
             float dv = (outer.w - outer.y) / tilesY;
             Color tint = color;
+            bool stretch = Main.StretchBySpeed && Main.StretchAmount > 0f;
+            float stretchPerUnit = Main.StretchAmount / 1000f;
+            float maxStretch = Mathf.Max(1f, Main.MaxStretch);
 
             int count = Mathf.Min(_sim.Count, MaxQuads);
             UIParticle[] particles = _sim.Particles;
@@ -1034,6 +1037,18 @@ namespace GameCore.UIParticles
                 Vector2 pos = identity ? p.Position : (Vector2)localFromSim.MultiplyPoint3x4(p.Position);
                 float rad = p.Rotation * Mathf.Deg2Rad;
                 float cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
+                if (stretch)
+                {
+                    // Lay the quad along the velocity and lengthen it with speed.
+                    Vector2 velocity = identity ? p.DisplayVelocity : (Vector2)localFromSim.MultiplyVector(p.DisplayVelocity);
+                    float speed = velocity.magnitude;
+                    if (speed > 1f)
+                    {
+                        cos = velocity.x / speed;
+                        sin = velocity.y / speed;
+                        half.x *= Mathf.Min(1f + speed * stretchPerUnit, maxStretch);
+                    }
+                }
                 var ax = new Vector2(cos * half.x, sin * half.x);
                 var ay = new Vector2(-sin * half.y, cos * half.y);
 

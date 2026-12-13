@@ -148,6 +148,29 @@ fx.Arrived += a => Haptics.Light();                 // every arrival of every fl
 Defaults (sprite, color, sorting order, pool size, sounds) come from a `UIParticleFxSettings` asset
 (**Create > GameCore > UI Particle > Fx Settings**); without one the built-in defaults are used.
 
+### Rewards that land: counters, "+N", flashes
+
+```csharp
+// UIParticleCounter on the wallet: text + the icon coins fly to. 250 coins of value, 14 visible items:
+fx.FlyToCounter(UIParticleCoinStyles.Style.Fountain, chestButton, walletCounter, 250);
+```
+
+- `UIParticleCounter` rolls the number up smoothly (unscaled time) and punches the text; each arriving item adds its share.
+  Works with `Text` and, when TextMeshPro is present, `TMP_Text`.
+- Every arrival bursts a few sparks on the target (`Settings.ArrivalFlash`), and `"+250"` rises from the counter at the end
+  (`Settings.FloatingText`, font/color/size in the settings).
+
+### Your own styles as assets
+
+Tune an emitter, then **Save as Style…** in its inspector (or **Create > GameCore > UI Particle > Style**). The
+`UIParticleStyleAsset` stores every module, sprite and tint (never scene references) and plays with
+`fx.Fly(styleAsset, from, to, count)` or `styleAsset.ApplyTo(emitter)`. Its inspector applies it to selected emitters.
+
+### Stretch by speed
+
+**Main > Stretch By Speed** lays each particle along its velocity and lengthens it with speed (motion-blur look for sparks,
+meteors, fast coins). `StretchAmount` = extra length per 1000 units/s, `MaxStretch` caps it.
+
 ### With GameCoreFramework
 
 The package does not require GameCore. When `com.gamecore.framework` is installed, extra code compiles automatically

@@ -1,6 +1,6 @@
 {
   "name": "com.gamecore.uiparticle",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "displayName": "GameCore UI Particle",
   "description": "Particles drawn as a uGUI Graphic: no camera, no extra canvas, respects masks, sorting and CanvasGroup. Emission, bursts, shapes, noise, velocity, color/size/rotation over lifetime, sprite sheets, trails, sub-emitters, events, and an attractor that flies particles to any UI or world target (coin collection). Edit Mode preview and presets.",
   "unity": "2022.3",

@@ -191,6 +191,12 @@ namespace GameCore.UIParticles
         public bool PlayOnEnable = true;
         /// <summary>Rotate each particle to face its velocity.</summary>
         public bool AlignToDirection;
+        /// <summary>Stretch each particle along its velocity (motion blur look for sparks, coins, meteors).</summary>
+        public bool StretchBySpeed;
+        /// <summary>Extra length per 1000 canvas units/s of speed (1 = twice as long at 1000 units/s).</summary>
+        public float StretchAmount = 1f;
+        /// <summary>Longest stretch as a multiple of the particle's width.</summary>
+        public float MaxStretch = 3f;
         public UIParticleStopAction StopAction = UIParticleStopAction.None;
         /// <summary>0 = random seed every play; otherwise the same particles every play.</summary>
         public uint RandomSeed;

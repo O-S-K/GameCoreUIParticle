@@ -20,6 +20,18 @@ namespace GameCore.UIParticles
         public Color DefaultColor = new Color(1f, 0.84f, 0.28f);
         public UIParticleCoinStyles.Style DefaultStyle = UIParticleCoinStyles.Style.BurstArc;
 
+        [Header("Arrival juice")]
+        [Tooltip("Small burst of sparks on the target at every arrival.")]
+        public bool ArrivalFlash = true;
+        public Color FlashColor = new Color(1f, 0.95f, 0.7f);
+        [Range(1, 12)] public int FlashCount = 4;
+        [Tooltip("FlyToCounter shows \"+amount\" rising from the counter when the flight ends.")]
+        public bool FloatingText = true;
+        public Color FloatingTextColor = new Color(1f, 0.92f, 0.45f);
+        [Min(8)] public int FloatingTextSize = 54;
+        [Tooltip("Font for the floating text. Empty = Unity's built-in LegacyRuntime font.")]
+        public Font FloatingTextFont;
+
         [Header("Layer")]
         [Tooltip("Sorting order of the nested Canvas the flights draw on, inside the target's root canvas. Above popups by default.")]
         public int SortingOrder = 5000;
