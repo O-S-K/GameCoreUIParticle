@@ -8,7 +8,7 @@ description: How to add UI particle effects with com.gamecore.uiparticle (UIPart
 ## What it is
 `GameCore.UIParticles.UIParticleEmitter` is a `MaskableGraphic`: particles are drawn inside the Canvas like an `Image`
 (no camera, no extra canvas), clipped by Mask / RectMask2D, sorted by hierarchy, faded by CanvasGroup. Units are canvas
-units in the emitter's local space. Standalone package: depends only on uGUI (no GameCore, DOTween or UniTask).
+units in the emitter's local space. Depends only on uGUI; GameCore integration compiles only when com.gamecore.framework is installed (GAMECORE_FRAMEWORK).
 
 ## Create one
 - Editor: `GameObject > UI (Canvas) > GameCore Particle > <Preset>` (Unity 6; `GameObject > UI` on 2022.3), or add the
@@ -31,6 +31,13 @@ coinEmitter.FlyTo(walletIcon, count: 12,
 Styles: BurstArc, Slingshot, Fountain, Orbit, Stream, Magnet, Wave, Supernova, Shower, SpinningCoins, Jackpot,
 FloatUp. Start points: `FlyTo` (emitter position), `FlyFromTo(fromRect, ...)`, `FlyFromWorld(worldPos, camera, ...)`.
 Restyle only an emitter with nothing in flight (ParticleCount == 0 and !HasPendingFlights), or keep a small pool.
+
+## Prefer the service for reward flights
+`UIParticleFx.Default.Fly(style, from, to, count, onComplete, onEachArrive)` (or `Core.Get<IUIParticleFx>()` with GameCore)
+instead of placing emitters by hand: it draws on a nested sorted Canvas (above popups, cheap rebuilds) and pools emitters.
+With GameCoreFramework: add the **UI Particle Installer** component (or `container.Install(new UIParticleModuleInstaller(settings))`);
+arrivals then play `UIParticleFxSettings.ArriveSoundId` via IAudioService and publish `UIParticleArrivedEvent` /
+`UIParticleFlightCompletedEvent`. GameCore code lives under `#if GAMECORE_FRAMEWORK`; the package must keep compiling without it.
 
 ## Rules
 - One emitter = one draw call (+1 when Trails are on). Keep `Main.MaxParticles` as low as the effect needs; trails cost

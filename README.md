@@ -130,6 +130,35 @@ Where the flight starts:
 `UIParticleSprites` has procedural `Coin`, `Diamond`, `Star`, `Heart`, `Glow`, `Disc` and `Square` sprites for prototypes.
 The **Coin Lab** sample shows every style with coins, gems, stars and hearts.
 
+### One-line flights: `UIParticleFx`
+
+No emitter to place or pool: the service creates a nested Canvas inside the target's root canvas (sorted above popups,
+and only that small canvas is rebuilt per frame), reuses idle emitters, and cleans up when disposed.
+
+```csharp
+IUIParticleFx fx = UIParticleFx.Default;            // or Core.Get<IUIParticleFx>() with GameCore
+fx.Fly(UIParticleCoinStyles.Style.Fountain, buyButton, walletIcon, 15,
+       onComplete: () => wallet.Save(),
+       onEachArrive: n => walletLabel.text = (start + n).ToString());
+fx.FlyFromWorld(UIParticleCoinStyles.Style.BurstArc, enemy.position, Camera.main, walletIcon, 8);
+fx.Play(UIParticlePresets.Preset.ConfettiBurst, popupRect);
+fx.Arrived += a => Haptics.Light();                 // every arrival of every flight
+```
+
+Defaults (sprite, color, sorting order, pool size, sounds) come from a `UIParticleFxSettings` asset
+(**Create > GameCore > UI Particle > Fx Settings**); without one the built-in defaults are used.
+
+### With GameCoreFramework
+
+The package does not require GameCore. When `com.gamecore.framework` is installed, extra code compiles automatically
+(define `GAMECORE_FRAMEWORK`):
+
+- `UIParticleModuleInstaller` / the **UI Particle Installer** component register `IUIParticleFx` in the container:
+  `Core.Get<IUIParticleFx>().Fly(...)`. Put the component next to GameCoreRoot / your AppBootstrapper (or as a child).
+- Every arrival plays `ArriveSoundId` through `IAudioService` with a rising pitch, the end plays `CompleteSoundId`.
+- `UIParticleArrivedEvent` and `UIParticleFlightCompletedEvent` are published on `Core.Events`.
+- `UIParticleFxSettings` appears as a page in the GameCore Hub (**Packages > UI Particle**).
+
 ### Events
 
 Every event exists as a UnityEvent in the inspector (**Events** module) and the important ones as C# events:

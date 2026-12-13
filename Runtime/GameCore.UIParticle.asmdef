@@ -1,7 +1,12 @@
 {
   "name": "GameCore.UIParticle",
   "rootNamespace": "GameCore.UIParticles",
-  "references": ["UnityEngine.UI"],
+  "references": [
+    "UnityEngine.UI",
+    "GameCore.Core",
+    "GameCore.Modules",
+    "UniTask"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
@@ -9,6 +14,12 @@
   "precompiledReferences": [],
   "autoReferenced": true,
   "defineConstraints": [],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.gamecore.framework",
+      "expression": "",
+      "define": "GAMECORE_FRAMEWORK"
+    }
+  ],
   "noEngineReferences": false
 }
