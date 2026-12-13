@@ -18,52 +18,52 @@ namespace GameCore.UIParticles
         {
             /// <summary>Coins pop outward, hang for a moment, then arc into the target. The classic.</summary>
             BurstArc = 0,
-            /// <summary>Tiny pop, then a fast straight dash into the target. For frequent small rewards.</summary>
-            FastCollect = 1,
+            /// <summary>Coins pull back away from the target like a slingshot, then shoot in fast.</summary>
+            Slingshot = 1,
             /// <summary>Coins shoot up like a fountain, fall a little, then get sucked into the target.</summary>
             Fountain = 2,
-            /// <summary>Coins swirl around the target while closing in.</summary>
-            Spiral = 3,
+            /// <summary>Coins circle around the source for a moment, then peel off one by one to the target.</summary>
+            Orbit = 3,
             /// <summary>A stream: coins leave one after another and follow each other to the target.</summary>
             Stream = 4,
             /// <summary>Coins scattered on a wide ring, then pulled in faster and faster like by a magnet.</summary>
             Magnet = 5,
-            /// <summary>Coins overshoot the target and snap back, with a strong punch on the counter.</summary>
-            Elastic = 6,
-            /// <summary>Coins form an even ring, pause, then converge all together with a twist.</summary>
-            RingConverge = 7,
+            /// <summary>Coins snake left and right on their way to the target.</summary>
+            Wave = 6,
+            /// <summary>A big spinning explosion of coins that fills the screen, then everything rushes in.</summary>
+            Supernova = 7,
             /// <summary>Coins rain down from above the source, then fly to the target.</summary>
             Shower = 8,
             /// <summary>Spinning coins (fake 3D flip) that wobble left and right on the way.</summary>
             SpinningCoins = 9,
             /// <summary>Big reward: many coins with golden trails and a long, showy flight.</summary>
             Jackpot = 10,
-            /// <summary>Coins drop and bounce once on an invisible floor before flying away.</summary>
-            BounceDrop = 11
+            /// <summary>Coins float up and sway like bubbles, then drift to the target.</summary>
+            FloatUp = 11
         }
 
         /// <summary>All styles in display order (for menus and galleries).</summary>
         public static readonly Style[] All =
         {
-            Style.BurstArc, Style.FastCollect, Style.Fountain, Style.Spiral, Style.Stream, Style.Magnet,
-            Style.Elastic, Style.RingConverge, Style.Shower, Style.SpinningCoins, Style.Jackpot, Style.BounceDrop
+            Style.BurstArc, Style.Slingshot, Style.Fountain, Style.Orbit, Style.Stream, Style.Magnet,
+            Style.Wave, Style.Supernova, Style.Shower, Style.SpinningCoins, Style.Jackpot, Style.FloatUp
         };
 
         public static string Describe(Style style)
         {
             switch (style)
             {
-                case Style.FastCollect: return "Tiny pop, then a fast straight dash. For frequent small rewards.";
+                case Style.Slingshot: return "Pull back away from the target like a slingshot, then shoot in fast.";
                 case Style.Fountain: return "Shoot up like a fountain, fall a little, then get sucked in.";
-                case Style.Spiral: return "Swirl around the target while closing in.";
+                case Style.Orbit: return "Circle around the source, then peel off one by one to the target.";
                 case Style.Stream: return "One after another, following each other to the target.";
                 case Style.Magnet: return "Scattered on a wide ring, pulled in faster and faster.";
-                case Style.Elastic: return "Overshoot the target and snap back, strong punch on the counter.";
-                case Style.RingConverge: return "Form an even ring, pause, then converge together with a twist.";
+                case Style.Wave: return "Snake left and right on the way to the target.";
+                case Style.Supernova: return "A big spinning explosion that fills the screen, then everything rushes in.";
                 case Style.Shower: return "Rain down from above, then fly to the target.";
                 case Style.SpinningCoins: return "Spinning coins that wobble left and right on the way.";
                 case Style.Jackpot: return "Many coins with golden trails and a long, showy flight.";
-                case Style.BounceDrop: return "Drop, bounce once, then fly away to the target.";
+                case Style.FloatUp: return "Float up and sway like bubbles, then drift to the target.";
                 default: return "Pop outward, hang for a moment, then arc into the target.";
             }
         }
@@ -73,9 +73,10 @@ namespace GameCore.UIParticles
         {
             switch (style)
             {
-                case Style.FastCollect: return 6;
                 case Style.Stream: return 14;
-                case Style.RingConverge: return 16;
+                case Style.Orbit: return 12;
+                case Style.Wave: return 10;
+                case Style.Supernova: return 30;
                 case Style.Jackpot: return 40;
                 case Style.Shower: return 20;
                 default: return 14;
@@ -105,36 +106,22 @@ namespace GameCore.UIParticles
 
             switch (style)
             {
-                case Style.FastCollect: FastCollect(emitter); break;
+                case Style.Slingshot: Slingshot(emitter); break;
                 case Style.Fountain: Fountain(emitter); break;
-                case Style.Spiral: Spiral(emitter); break;
+                case Style.Orbit: Orbit(emitter); break;
                 case Style.Stream: Stream(emitter); break;
                 case Style.Magnet: Magnet(emitter); break;
-                case Style.Elastic: Elastic(emitter); break;
-                case Style.RingConverge: RingConverge(emitter); break;
+                case Style.Wave: Wave(emitter); break;
+                case Style.Supernova: Supernova(emitter); break;
                 case Style.Shower: Shower(emitter); break;
                 case Style.SpinningCoins: SpinningCoins(emitter); break;
                 case Style.Jackpot: Jackpot(emitter); break;
-                case Style.BounceDrop: BounceDrop(emitter); break;
+                case Style.FloatUp: FloatUp(emitter); break;
                 // BurstArc: the CoinCollect preset as is.
             }
         }
 
         // ------------------------------------------------------------------------------------------- styles
-
-        private static void FastCollect(UIParticleEmitter e)
-        {
-            e.Main.StartSpeed = UIParticleValue.Range(80f, 220f);
-            e.Main.StartSize = UIParticleValue.Range(56f, 66f);
-            e.Shape.Radius = 12f;
-            var a = e.Attractor;
-            a.Delay = UIParticleValue.Range(0.06f, 0.16f);
-            a.FlightTime = UIParticleValue.Range(0.26f, 0.36f);
-            a.Path = UIParticleAttractorPath.Straight;
-            a.Ease = Curve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(1f, 1f, 2.4f, 2.4f)); // ease-in quad
-            a.SizeOverFlight = AnimationCurve.Linear(0f, 1f, 1f, 0.7f);
-            a.TargetPunch = 0.1f;
-        }
 
         private static void Fountain(UIParticleEmitter e)
         {
@@ -152,19 +139,6 @@ namespace GameCore.UIParticles
             a.FlightTime = UIParticleValue.Range(0.45f, 0.65f);
             a.Path = UIParticleAttractorPath.Arc;
             a.Curvature = 0.18f;
-        }
-
-        private static void Spiral(UIParticleEmitter e)
-        {
-            e.Main.StartSpeed = UIParticleValue.Range(300f, 600f);
-            var a = e.Attractor;
-            a.Delay = UIParticleValue.Range(0.25f, 0.4f);
-            a.FlightTime = UIParticleValue.Range(0.9f, 1.15f);
-            a.Path = UIParticleAttractorPath.Spiral;
-            a.SpiralTurns = 1.5f;
-            a.Curvature = 0.22f;
-            a.Ease = Curve(new Keyframe(0f, 0f, 0.4f, 0.4f), new Keyframe(1f, 1f, 1.8f, 1.8f));
-            a.SizeOverFlight = AnimationCurve.Linear(0f, 1f, 1f, 0.5f);
         }
 
         private static void Stream(UIParticleEmitter e)
@@ -195,39 +169,6 @@ namespace GameCore.UIParticles
             a.Path = UIParticleAttractorPath.Straight;
             a.Ease = Curve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(0.6f, 0.18f, 0.9f, 0.9f), new Keyframe(1f, 1f, 4.2f, 4.2f)); // exponential-ish pull
             a.SizeOverFlight = AnimationCurve.Linear(0f, 1f, 1f, 0.45f);
-        }
-
-        private static void Elastic(UIParticleEmitter e)
-        {
-            var a = e.Attractor;
-            a.FlightTime = UIParticleValue.Range(0.6f, 0.8f);
-            a.Path = UIParticleAttractorPath.Arc;
-            a.Curvature = 0.22f;
-            // Back-out: passes the target (value > 1) and snaps back.
-            a.Ease = Curve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(0.7f, 1.12f, 0f, 0f), new Keyframe(1f, 1f, -0.4f, 0f));
-            a.SizeOverFlight = Curve(new Keyframe(0f, 1f), new Keyframe(0.7f, 1.15f), new Keyframe(1f, 0.6f));
-            a.TargetPunch = 0.28f;
-        }
-
-        private static void RingConverge(UIParticleEmitter e)
-        {
-            e.Main.StartSpeed = UIParticleValue.Constant(520f);
-            e.Main.StartRotation = UIParticleValue.Constant(0f);
-            e.Velocity.Drag = UIParticleValue.Constant(7f);
-            var s = e.Shape;
-            s.Radius = 20f;
-            s.EmitFrom = UIParticleEmitFrom.Edge;
-            s.RadiusThickness = 0f;
-            s.Uniform = true;
-            s.Direction = UIParticleDirectionMode.Outward;
-            s.Spread = 0f;
-            var a = e.Attractor;
-            a.Delay = UIParticleValue.Constant(0.55f);
-            a.FlightTime = UIParticleValue.Constant(0.7f);
-            a.Path = UIParticleAttractorPath.Spiral;
-            a.SpiralTurns = 0.5f;
-            a.Curvature = 0.15f;
-            a.Ease = Curve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(1f, 1f, 2f, 2f));
         }
 
         private static void Shower(UIParticleEmitter e)
@@ -292,25 +233,95 @@ namespace GameCore.UIParticles
             t.InheritParticleColor = false;
         }
 
-        private static void BounceDrop(UIParticleEmitter e)
+        private static void Slingshot(UIParticleEmitter e)
+        {
+            e.Main.StartSpeed = UIParticleValue.Range(120f, 260f);
+            var a = e.Attractor;
+            a.Delay = UIParticleValue.Range(0.22f, 0.4f);
+            a.FlightTime = UIParticleValue.Range(0.55f, 0.68f);
+            a.Path = UIParticleAttractorPath.Arc;
+            a.Curvature = 0.12f;
+            // Back-in: first move away from the target (negative progress), then shoot in with a steep finish.
+            a.Ease = Curve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(0.35f, -0.16f, 0f, 0f), new Keyframe(1f, 1f, 3.2f, 3.2f));
+            a.SizeOverFlight = Curve(new Keyframe(0f, 1f), new Keyframe(0.35f, 1.18f), new Keyframe(1f, 0.55f));
+            a.TargetPunch = 0.18f;
+        }
+
+        private static void Orbit(UIParticleEmitter e)
         {
             var m = e.Main;
-            m.StartSpeed = UIParticleValue.Range(250f, 450f);
-            m.Gravity = Vector2.zero;
-            e.Velocity.Drag = UIParticleValue.Constant(0f);
+            m.StartSpeed = UIParticleValue.Constant(0f);
+            m.StartRotation = UIParticleValue.Constant(0f);
             var s = e.Shape;
-            s.Direction = UIParticleDirectionMode.Angle;
-            s.Angle = 90f;
-            s.Spread = 120f;
-            // Vertical bounce as added velocity over life: up, fall, a smaller bounce, settle (life = 2.5 s).
+            s.Radius = 120f;
+            s.EmitFrom = UIParticleEmitFrom.Edge;
+            s.RadiusThickness = 0f;
+            s.Uniform = true;
             var v = e.Velocity;
             v.Enabled = true;
-            v.LinearY = UIParticleValue.FromCurve(Curve(
-                new Keyframe(0f, 0f), new Keyframe(0.08f, -900f), new Keyframe(0.16f, 450f), new Keyframe(0.22f, -300f), new Keyframe(0.3f, 0f), new Keyframe(1f, 0f)));
-            v.SpeedModifier = UIParticleValue.FromCurve(Curve(new Keyframe(0f, 1f), new Keyframe(0.12f, 0.25f), new Keyframe(1f, 0f)));
+            v.Drag = UIParticleValue.Constant(0f);
+            v.Orbital = UIParticleValue.Constant(320f); // degrees per second around the source
             var a = e.Attractor;
-            a.Delay = UIParticleValue.Range(0.85f, 1.1f);
-            a.FlightTime = UIParticleValue.Range(0.5f, 0.65f);
+            a.Delay = UIParticleValue.Range(0.6f, 1.25f); // staggered: coins peel off one by one
+            a.FlightTime = UIParticleValue.Range(0.45f, 0.6f);
+            a.Path = UIParticleAttractorPath.Arc;
+            a.Curvature = 0.2f;
+        }
+
+        private static void Wave(UIParticleEmitter e)
+        {
+            e.Main.StartSpeed = UIParticleValue.Range(120f, 240f);
+            var a = e.Attractor;
+            a.Delay = UIParticleValue.Range(0.2f, 0.75f); // staggered, so the coins form a snaking line
+            a.FlightTime = UIParticleValue.Range(1f, 1.2f);
+            a.Path = UIParticleAttractorPath.Wave;
+            a.Curvature = 0.2f;
+            a.SpiralTurns = 1.5f;
+            a.Ease = Curve(new Keyframe(0f, 0f, 0.6f, 0.6f), new Keyframe(1f, 1f, 1.6f, 1.6f));
+        }
+
+        private static void Supernova(UIParticleEmitter e)
+        {
+            var m = e.Main;
+            m.StartSpeed = UIParticleValue.Range(1500f, 2400f);
+            m.StartSize = UIParticleValue.Range(56f, 86f);
+            e.Velocity.Drag = UIParticleValue.Constant(4.2f);
+            e.Shape.Radius = 10f;
+            e.Shape.Spread = 0f;
+            e.Rotation.Enabled = true;
+            e.Rotation.AngularVelocity = UIParticleValue.Range(-420f, 420f);
+            var a = e.Attractor;
+            a.Delay = UIParticleValue.Range(0.6f, 0.85f);
+            a.FlightTime = UIParticleValue.Range(0.55f, 0.75f);
+            a.Path = UIParticleAttractorPath.Arc;
+            a.Curvature = 0.3f;
+            a.TargetPunch = 0.22f;
+        }
+
+        private static void FloatUp(UIParticleEmitter e)
+        {
+            var m = e.Main;
+            m.StartSpeed = UIParticleValue.Range(40f, 120f);
+            var s = e.Shape;
+            s.Radius = 130f;
+            s.Direction = UIParticleDirectionMode.Angle;
+            s.Angle = 90f;
+            s.Spread = 70f;
+            var v = e.Velocity;
+            v.Enabled = true;
+            v.Drag = UIParticleValue.Constant(0.4f);
+            v.LinearY = UIParticleValue.Range(200f, 320f); // rise, each coin at its own pace
+            var n = e.Noise;
+            n.Enabled = true;
+            n.Strength = 160f;
+            n.Frequency = 0.8f;
+            n.ScrollSpeed = 0.6f;
+            var a = e.Attractor;
+            a.Delay = UIParticleValue.Range(0.9f, 1.5f);
+            a.FlightTime = UIParticleValue.Range(0.6f, 0.8f);
+            a.Path = UIParticleAttractorPath.Arc;
+            a.Curvature = 0.25f;
+            a.Ease = Curve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(1f, 1f, 2f, 2f));
         }
 
         // ------------------------------------------------------------------------------------------- helpers

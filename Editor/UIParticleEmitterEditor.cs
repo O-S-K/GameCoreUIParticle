@@ -461,6 +461,7 @@ namespace GameCore.UIParticles.Editor
             var path = (UIParticleAttractorPath)EnumIndex(m, "Path");
             if (path != UIParticleAttractorPath.Straight) Field(m, "Curvature", "Curvature", "Arc bend as a fraction of the distance.");
             if (path == UIParticleAttractorPath.Spiral) Field(m, "SpiralTurns", "Spiral Turns");
+            if (path == UIParticleAttractorPath.Wave) Field(m, "SpiralTurns", "Waves");
 
             Field(m, "SizeOverFlight", "Size over Flight", "Size multiplier over the flight.");
             Field(m, "KillOnArrive", "Kill On Arrive");

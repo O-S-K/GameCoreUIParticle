@@ -28,8 +28,8 @@ coinEmitter.FlyTo(walletIcon, count: 12,
 
 ## Coin flight styles
 `UIParticleCoinStyles.Apply(emitter, Style.X)` then `FlyTo(target, count, UIParticleCoinStyles.SpreadSeconds(Style.X), ...)`.
-Styles: BurstArc, FastCollect, Fountain, Spiral, Stream, Magnet, Elastic, RingConverge, Shower, SpinningCoins, Jackpot,
-BounceDrop. Start points: `FlyTo` (emitter position), `FlyFromTo(fromRect, ...)`, `FlyFromWorld(worldPos, camera, ...)`.
+Styles: BurstArc, Slingshot, Fountain, Orbit, Stream, Magnet, Wave, Supernova, Shower, SpinningCoins, Jackpot,
+FloatUp. Start points: `FlyTo` (emitter position), `FlyFromTo(fromRect, ...)`, `FlyFromWorld(worldPos, camera, ...)`.
 Restyle only an emitter with nothing in flight (ParticleCount == 0 and !HasPendingFlights), or keep a small pool.
 
 ## Rules

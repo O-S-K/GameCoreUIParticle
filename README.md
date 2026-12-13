@@ -109,17 +109,17 @@ coinEmitter.FlyTo(walletIcon, 15,
 | Style | Look |
 |---|---|
 | BurstArc | Pop outward, hang for a moment, then arc into the target (the classic). |
-| FastCollect | Tiny pop, then a fast straight dash. For frequent small rewards. |
+| Slingshot | Pull back away from the target like a slingshot, then shoot in fast. |
 | Fountain | Shoot up like a fountain, fall a little, then get sucked in. |
-| Spiral | Corkscrew along the way to the target. |
+| Orbit | Circle around the source, then peel off one by one to the target. |
 | Stream | One after another, following each other (uses a spread time). |
 | Magnet | Scattered on a wide ring, pulled in faster and faster. |
-| Elastic | Overshoot the target and snap back, strong punch on the counter. |
-| RingConverge | Form an even ring, pause, then converge together with a twist. |
+| Wave | Snake left and right on the way to the target. |
+| Supernova | A big spinning explosion that fills the screen, then everything rushes in. |
 | Shower | Rain down from above, then fly to the target. |
 | SpinningCoins | Fake 3D spinning coins that wobble left and right. |
 | Jackpot | Many coins with golden trails and a long, showy flight. |
-| BounceDrop | Drop, bounce once, then fly away to the target. |
+| FloatUp | Float up and sway like bubbles, then drift to the target. |
 
 Where the flight starts:
 

@@ -367,7 +367,7 @@ namespace GameCore.UIParticles.Tests
             RectTransform source = CreateTarget(new Vector2(-300f, -400f));
             RectTransform target = CreateTarget(new Vector2(300f, 600f));
             UIParticleEmitter emitter = CreateEmitter();
-            UIParticleCoinStyles.Apply(emitter, UIParticleCoinStyles.Style.FastCollect);
+            UIParticleCoinStyles.Apply(emitter, UIParticleCoinStyles.Style.Slingshot);
 
             emitter.FlyFromTo(source, target, 3);
 

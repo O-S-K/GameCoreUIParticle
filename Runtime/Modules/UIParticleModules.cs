@@ -141,7 +141,16 @@ namespace GameCore.UIParticles
 
     public enum UIParticleSheetMode { OverLifetime = 0, FramesPerSecond = 1, RandomFrame = 2 }
 
-    public enum UIParticleAttractorPath { Straight = 0, Arc = 1, Spiral = 2 }
+    public enum UIParticleAttractorPath
+    {
+        Straight = 0,
+        /// <summary>Curved: bends sideways by Curvature x distance (random side per particle).</summary>
+        Arc = 1,
+        /// <summary>Corkscrew around the flight line (SpiralTurns turns, radius Curvature x distance).</summary>
+        Spiral = 2,
+        /// <summary>Snakes left and right across the flight line (SpiralTurns waves, amplitude Curvature x distance).</summary>
+        Wave = 3
+    }
 
     public enum UIParticleAttractorStart
     {
@@ -311,7 +320,7 @@ namespace GameCore.UIParticles
         public UIParticleAttractorPath Path = UIParticleAttractorPath.Arc;
         /// <summary>Arc bend as a fraction of the distance; randomized +/- per particle.</summary>
         public float Curvature = 0.35f;
-        /// <summary>Turns around the flight line for Path = Spiral (the circle radius is Curvature x distance).</summary>
+        /// <summary>Turns around the flight line for Path = Spiral, or number of waves for Path = Wave.</summary>
         public float SpiralTurns = 1f;
         /// <summary>Size multiplier over the flight (x = flight time 0..1).</summary>
         public AnimationCurve SizeOverFlight = AnimationCurve.Linear(0f, 1f, 1f, 0.6f);

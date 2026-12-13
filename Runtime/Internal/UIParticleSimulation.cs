@@ -551,6 +551,18 @@ namespace GameCore.UIParticles.Internal
                     float angle = attractor.SpiralTurns * 360f * e * p.CurveSign;
                     return Vector2.LerpUnclamped(a, b, e) + UIParticleMath.Rotate(side, angle) * radius;
                 }
+                case UIParticleAttractorPath.Wave:
+                {
+                    // Snake across the flight line; the sin(pi*e) envelope starts and lands exactly on the line.
+                    Vector2 d = b - a;
+                    float distance = d.magnitude;
+                    if (distance < 1e-4f) return b;
+                    Vector2 side = new Vector2(-d.y, d.x) / distance;
+                    float waves = Mathf.Max(0.5f, attractor.SpiralTurns);
+                    float amplitude = Mathf.Max(0.02f, attractor.Curvature) * distance * Mathf.Sin(Mathf.PI * Mathf.Clamp01(e));
+                    float offset = Mathf.Sin(e * Mathf.PI * 2f * waves) * amplitude * p.CurveSign;
+                    return Vector2.LerpUnclamped(a, b, e) + side * offset;
+                }
                 default:
                     return Vector2.LerpUnclamped(a, b, e);
             }
